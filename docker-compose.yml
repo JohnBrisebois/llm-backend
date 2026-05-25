@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  llm-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: llm-backend
+    restart: unless-stopped
+    expose:
+      - "8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./system_prompt.txt:/system_prompt.txt
+      - ./app.py:/app/app.py 
+    command: >
+      uvicorn app:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app
+    environment:
+      # container and model
+      OLLAMA_URL: "http://ollama:11434"
+      MODEL_NAME: "granite4.1:3b"
+
+      MAX_MESSAGES:      "30"    # max user turns before the session is capped
+      MAX_CONTEXT_CHARS: "600000"  # total chars across history before pruning old msgs
+      MAX_USER_CHARS:    "120000"  # max chars a user may send in one message
+      SESSION_TTL:       "3600"  # seconds of inactivity before session is GC'd
+
+      SYSTEM_PROMPT_PATH: "/system_prompt.txt"
+
+      # CORS_ORIGINS: "https://johnbrisebois.com"
+      CORS_ORIGINS: "*"
+        
+    networks:
+      - webnet
+
+networks:
+  webnet:
+    external: true
